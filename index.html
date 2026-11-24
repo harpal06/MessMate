@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MessMate - Smart Hostel Mess Management System</title>
+  
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            primary: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Chart.js CDN for Insights & Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <!-- Brand Logo & Hostel Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center font-bold text-xl shadow-md shadow-emerald-500/20">
+          🍽️
+        </div>
+        <div>
+          <h1 class="font-bold text-lg text-slate-900 tracking-tight leading-tight">MessMate</h1>
+          <p class="text-[11px] text-slate-500 font-medium">Hostel-6 • 200 Residents</p>
+        </div>
+      </div>
+
+      <!-- Header Actions: User Profile Badge & Logout (Visible when logged in) -->
+      <div id="headerAuthControls" class="flex items-center gap-3 hidden">
+        <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="headerUserName" class="font-bold text-slate-800">User</span>
+          <span id="headerUserRoleBadge" class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-emerald-100 text-emerald-800">Student</span>
+        </div>
+
+        <button onclick="handleLogout()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
+          <span>🚪</span>
+          <span>Logout</span>
+        </button>
+
+        <button onclick="resetHostelData()" title="Reset data to factory sample defaults" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition text-sm">
+          🔄
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ============================================================== -->
+    <!-- 0. LOGIN PAGE CONTAINER -->
+    <!-- ============================================================== -->
+    <div id="loginViewContainer" class="max-w-md mx-auto my-8">
+      <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-xl shadow-slate-200/50">
+        <!-- Logo / Icon -->
+        <div class="text-center mb-6">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/20 mb-3">
+            🍽️
+          </div>
+          <h2 class="text-2xl font-bold text-slate-900">Welcome to MessMate</h2>
+          <p class="text-xs text-slate-500 mt-1">Hostel Dining Portal & Meal Scheduling</p>
+        </div>
+
+        <!-- Role Toggle Tabs -->
+        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl mb-6 text-xs font-bold">
+          <button id="loginTabStudent" type="button" onclick="switchLoginRole('student')" class="py-2.5 rounded-xl bg-white text-emerald-700 shadow-sm transition">
+            🎓 Student Login
+          </button>
+          <button id="loginTabAdmin" type="button" onclick="switchLoginRole('admin')" class="py-2.5 rounded-xl text-slate-600 hover:text-slate-900 transition">
+            🏢 Mess Warden / Admin
+          </button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+          <div>
+            <label id="loginUsernameLabel" class="block text-xs font-semibold text-slate-700 mb-1">Student Username / Roll No</label>
+            <input id="loginUsername" type="text" placeholder="e.g. student" required class="w-full text-sm p-3 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-emerald-500 focus:outline-none transition">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <input id="loginPassword" type="password" placeholder="••••••" required class="w-full text-sm p-3 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-emerald-500 focus:outline-none transition">
+          </div>
+
+          <button id="loginSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition">
+            Sign In as Student
+          </button>
+        </form>
+
+        <!-- Quick 1-Click Demo Fillers for testing -->
+        <div class="mt-6 pt-5 border-t border-slate-100 text-center">
+          <p class="text-[11px] font-semibold text-slate-400 mb-2.5 uppercase tracking-wider">Quick Demo Login (1-Click)</p>
+          <div class="flex items-center justify-center gap-2">
+            <button type="button" onclick="quickFillCredentials('student')" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 font-medium transition">
+              🎓 Student Demo (123)
+            </button>
+            <button type="button" onclick="quickFillCredentials('admin')" class="text-xs px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 font-medium transition">
+              🏢 Admin Demo (123)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- 1. STUDENT VIEW PORTAL -->
+    <!-- ============================================================== -->
+    <div id="studentViewContainer" class="hidden">
+      <!-- Live Meal Alert Banner -->
+      <div id="currentActiveMealBanner"></div>
+
+      <!-- Student Navigation Tabs Bar  -->
+      <nav class="flex items-center gap-2 overflow-x-auto pb-3 mb-6 no-scrollbar">
+        <button data-student-tab="today-meal" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500 text-white font-medium text-sm shadow-sm transition">
+          <span>🍲</span> <span>Today's Meals & Attendance</span>
+        </button>
+        <button data-student-tab="weekly-schedule" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-medium text-sm transition">
+          <span>📅</span> <span>Weekly Menu</span>
+        </button>
+        <button data-student-tab="rate-meals" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-medium text-sm transition">
+          <span>⭐</span> <span>Rate Meals</span>
+        </button>
+        <button data-student-tab="polls" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-medium text-sm transition">
+          <span>📊</span> <span>Mess Polls</span>
+        </button>
+        <button data-student-tab="feedback" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-medium text-sm transition">
+          <span>💬</span> <span>Grievances & Ideas</span>
+        </button>
+      </nav>
+
+      <!-- TAB 1: Today's Meals & Attendance Opt-In/Opt-Out -->
+      <section id="studentTodayMealSection">
+        <div class="mb-4">
+          <h2 class="text-xl font-bold text-slate-900">Today's Meal Schedule</h2>
+          <p class="text-xs text-slate-500">Check menu items, timing windows, and mark if you're skipping any meal.</p>
+        </div>
+
+        <div id="todayMealSlotsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Meal Slots injected dynamically by app.js -->
+        </div>
+      </section>
+
+      <!-- TAB 2: Weekly Schedule -->
+      <section id="studentWeeklyScheduleSection" class="hidden">
+        <div class="mb-5">
+          <h2 class="text-xl font-bold text-slate-900">Weekly Mess Schedule</h2>
+          <p class="text-xs text-slate-500">Full 7-day rotating menu for Breakfast, Lunch, Snacks, and Dinner.</p>
+        </div>
+
+        <!-- Day Selector Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-3 mb-6 no-scrollbar">
+          <button data-day-pill="Monday" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition active-day-pill">Monday</button>
+          <button data-day-pill="Tuesday" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Tuesday</button>
+          <button data-day-pill="Wednesday" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Wednesday</button>
+          <button data-day-pill="Thursday" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Thursday</button>
+          <button data-day-pill="Friday" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Friday</button>
+          <button data-day-pill="Saturday" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Saturday</button>
+          <button data-day-pill="Sunday" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Sunday (Feast)</button>
+        </div>
+
+        <div id="weeklyMenuCardsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- TAB 3: Rate Meals -->
+      <section id="studentRateMealSection" class="hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Submit Rating Form -->
+          <div class="lg:col-span-1 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-lg text-slate-900 mb-1">Rate Today's Meal</h3>
+            <p class="text-xs text-slate-500 mb-4">Rate across 4 core factors to guide chef improvements.</p>
+
+            <form id="mealRatingForm" onsubmit="submitMealRatingForm(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Select Meal</label>
+                <select id="ratingMealType" class="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                <option value="breakfast">Breakfast</option>
+                <option value="lunch">Lunch</option>
+                <option value="snacks">Evening Snacks</option>
+                <option value="dinner">Dinner</option>
+                </select>
+              </div>
+
+              <!-- Multi-factor Criteria (1 to 5) -->
+              <div class="space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-100 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-medium text-slate-700">👅 Taste & Flavor</span>
+                  <select id="scoreTaste" class="p-1 rounded border border-slate-300 bg-white text-xs font-bold">
+                    <option value="5">5 ★ (Excellent)</option>
+                    <option value="4" selected>4 ★ (Good)</option>
+                    <option value="3">3 ★ (Average)</option>
+                    <option value="2">2 ★ (Poor)</option>
+                    <option value="1">1 ★ (Terrible)</option>
+                  </select>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="font-medium text-slate-700">🧼 Hygiene & Freshness</span>
+                  <select id="scoreHygiene" class="p-1 rounded border border-slate-300 bg-white text-xs font-bold">
+                    <option value="5" selected>5 ★ (Pristine)</option>
+                    <option value="4">4 ★ (Good)</option>
+                    <option value="3">3 ★ (Average)</option>
+                    <option value="2">2 ★ (Subpar)</option>
+                    <option value="1">1 ★ (Unacceptable)</option>
+                  </select>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="font-medium text-slate-700">🍲 Portion Quantity</span>
+                  <select id="scoreQuantity" class="p-1 rounded border border-slate-300 bg-white text-xs font-bold">
+                    <option value="5">5 ★ (Generous)</option>
+                    <option value="4" selected>4 ★ (Adequate)</option>
+                    <option value="3">3 ★ (Slightly Less)</option>
+                    <option value="2">2 ★ (Insufficient)</option>
+                  </select>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="font-medium text-slate-700">🧑‍🍳 Service & Speed</span>
+                  <select id="scoreService" class="p-1 rounded border border-slate-300 bg-white text-xs font-bold">
+                    <option value="5">5 ★ (Prompt)</option>
+                    <option value="4" selected>4 ★ (Standard)</option>
+                    <option value="3">3 ★ (Slow)</option>
+                    <option value="2">2 ★ (Long Queue)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Specific Feedback or Dish Notes</label>
+                <textarea id="ratingComment" rows="3" placeholder="e.g. Gravy was very flavorful, rotis served hot..." class="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+              </div>
+
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition">
+                Submit Meal Rating
+              </button>
+            </form>
+          </div>
+
+          <!-- Rating Feed / Community Reviews -->
+          <div class="lg:col-span-2">
+            <h3 class="font-bold text-lg text-slate-900 mb-1">Recent Meal Ratings</h3>
+            <p class="text-xs text-slate-500 mb-4">Student reviews submitted for past 48 hours.</p>
+
+            <div id="ratingHistoryList" class="space-y-3">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Student Polls -->
+      <section id="studentPollsSection" class="hidden">
+        <div class="mb-5">
+          <h2 class="text-xl font-bold text-slate-900">Hostel Mess Polls & Voting</h2>
+          <p class="text-xs text-slate-500">Vote on upcoming weekend feast specials, menu additions, and timing adjustments.</p>
+        </div>
+
+        <div id="studentPollsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- TAB 5: Grievances & Feedback -->
+      <section id="studentFeedbackSection" class="hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Submit Form -->
+          <div class="lg:col-span-1 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-base text-slate-900 mb-1">Submit Grievance / Suggestion</h3>
+            <p class="text-xs text-slate-500 mb-4">Direct ticket to Mess Warden & Student Committee.</p>
+
+            <form id="studentFeedbackForm" onsubmit="submitStudentFeedbackForm(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+                <select id="feedbackCategory" class="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  <option value="Food Quality">Food Quality & Taste</option>
+                  <option value="Hygiene & Cleanliness">Hygiene & Cleanliness</option>
+                  <option value="Timings & Queue">Timings & Queue Bottlenecks</option>
+                  <option value="Menu Variety">Menu Suggestions</option>
+                  <option value="Water & Facilities">Water Cooler / Utensils</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Urgency Priority</label>
+                <select id="feedbackPriority" class="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                  <option value="Low">Low (General suggestion)</option>
+                  <option value="Medium" selected>Medium (Action needed within 48h)</option>
+                  <option value="High">High (Immediate hygiene/quality issue)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Subject</label>
+                <input id="feedbackSubject" type="text" placeholder="Short summary of issue..." class="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-emerald-500 focus:outline-none" required>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Detailed Description</label>
+                <textarea id="feedbackMessage" rows="4" placeholder="Mention counter number, meal timing, and details..." class="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-emerald-500 focus:outline-none" required></textarea>
+              </div>
+
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition">
+                Submit Grievance
+              </button>
+            </form>
+          </div>
+
+          <!-- Grievance Status Tracker -->
+          <div class="lg:col-span-2">
+            <h3 class="font-bold text-base text-slate-900 mb-1">Hostel Grievance Tracker</h3>
+            <p class="text-xs text-slate-500 mb-4">Track resolution progress and official responses from the Mess Warden.</p>
+
+            <div id="studentFeedbackList" class="space-y-3">
+              <!-- Populated by app.js -->
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+
+    <!-- ============================================================== -->
+    <!-- 2. ADMIN & MESS WARDEN DASHBOARD -->
+    <!-- ============================================================== -->
+    <div id="adminViewContainer" class="hidden">
+      <!-- Admin Top Nav Tabs -->
+      <nav class="flex items-center gap-2 overflow-x-auto pb-3 mb-6 no-scrollbar">
+        <button data-admin-tab="admin-analytics" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-600 text-white font-medium text-sm shadow-sm transition">
+          <span>📈</span> <span>Analytics & Attendance</span>
+        </button>
+        <button data-admin-tab="admin-menu-editor" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-medium text-sm transition">
+          <span>📝</span> <span>Weekly Menu Editor</span>
+        </button>
+        <button data-admin-tab="admin-polls-mgr" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-medium text-sm transition">
+          <span>🗳️</span> <span>Polls Studio</span>
+        </button>
+        <button data-admin-tab="admin-feedback-desk" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-medium text-sm transition">
+          <span>📥</span> <span>Grievance Desk</span>
+        </button>
+      </nav>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-xs text-slate-500 font-medium">Meal Satisfaction</span>
+            <p id="adminKpiSatisfaction" class="text-2xl font-bold text-blue-600 mt-1">4.38 ★</p>
+            <span class="text-[10px] text-emerald-600 font-semibold">↑ +0.2 this week</span>
+          </div>
+          <span class="text-2xl p-2.5 rounded-xl bg-blue-50 text-blue-600">⭐</span>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-xs text-slate-500 font-medium">Total Hostel Residents</span>
+            <p class="text-2xl font-bold text-emerald-600 mt-1">200</p>
+            <span class="text-[10px] text-slate-400">Hostel-6</span>
+          </div>
+          <span class="text-2xl p-2.5 rounded-xl bg-emerald-50 text-emerald-600">🎓</span>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-xs text-slate-500 font-medium">Open Grievances</span>
+            <p id="adminKpiPendingFeedback" class="text-2xl font-bold text-amber-600 mt-1">2</p>
+            <span class="text-[10px] text-slate-400">Under review</span>
+          </div>
+          <span class="text-2xl p-2.5 rounded-xl bg-amber-50 text-amber-600">⚠️</span>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-xs text-slate-500 font-medium">Active Menu Polls</span>
+            <p id="adminKpiActivePolls" class="text-2xl font-bold text-purple-600 mt-1">2</p>
+            <span id="adminKpiTotalPollVotes" class="text-[10px] text-purple-600 font-semibold">
+            0 total votes
+            </span>
+          </div>
+          <span class="text-2xl p-2.5 rounded-xl bg-purple-50 text-purple-600">📊</span>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 1: Analytics & Data Insights -->
+      <section id="adminAnalyticsSection">
+        <!-- Attendance Headcount & Satisfaction Trends -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-base text-slate-900">Today's Meal Attendance Headcount</h3>
+            <p class="text-xs text-slate-500 mb-3">Live attending students vs registered meal opt-outs</p>
+            <div class="chart-container-md">
+              <canvas id="attendanceChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-base text-slate-900">Weekly Meal Satisfaction Trajectory</h3>
+            <p class="text-xs text-slate-500 mb-3">Aggregated ratings across taste, hygiene, quantity, and service</p>
+            <div class="chart-container-md">
+              <canvas id="satisfactionTrendChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dish Sentiment & Leaderboard -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mb-6">
+          <h3 class="font-bold text-base text-slate-900 mb-3">Dish Sentiment & Leaderboard</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-2">🏆 Top 5 Loved Dishes</h4>
+              <div id="topDishesList" class="space-y-2"></div>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-rose-600 mb-2">⚠️ Lowest Rated (Recipe Revision Needed)</h4>
+              <div id="needsImprovementList" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN TAB 2: Weekly Menu Editor -->
+      <section id="adminMenuEditorSection" class="hidden">
+        <div class="max-w-3xl bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-lg text-slate-900 mb-1">Weekly Menu Management</h3>
+          <p class="text-xs text-slate-500 mb-5">Select day and meal slot to update recipes and special theme badges.</p>
+
+          <form onsubmit="saveAdminMenuEdits(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Select Day</label>
+                <select id="adminMenuDaySelect" onchange="handleAdminMenuChange()" class="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                  <option value="Monday">Monday</option>
+                  <option value="Tuesday">Tuesday</option>
+                  <option value="Wednesday">Wednesday</option>
+                  <option value="Thursday">Thursday</option>
+                  <option value="Friday">Friday</option>
+                  <option value="Saturday">Saturday</option>
+                  <option value="Sunday">Sunday</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Select Meal Slot</label>
+                <select id="adminMenuMealSelect" onchange="handleAdminMenuChange()" class="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                  <option value="breakfast">Breakfast</option>
+                  <option value="lunch" selected>Lunch</option>
+                  <option value="snacks">Evening Snacks</option>
+                  <option value="dinner">Dinner</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Special Badge / Theme</label>
+              <input id="adminEditSpecialTag" type="text" placeholder="e.g. Punjabi Feast, South Indian Spec..." class="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Dishes & Menu Items (one per line)</label>
+              <textarea id="adminEditItemsList" rows="5" class="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:outline-none font-mono"></textarea>
+            </div>
+
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm transition">
+              Publish Menu Updates
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ADMIN TAB 3: Polls Management -->
+      <section id="adminPollsMgrSection" class="hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Create Poll Form -->
+          <div class="lg:col-span-1 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-base text-slate-900 mb-1">Create Student Poll</h3>
+            <p class="text-xs text-slate-500 mb-4">Gather instant votes on feast menus or schedule adjustments.</p>
+
+            <form id="createPollModalForm" onsubmit="createNewPollForm(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Poll Title</label>
+                <input id="newPollTitle" type="text" placeholder="e.g. Sunday Dinner Sweet Choice" class="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Description / Context</label>
+                <textarea id="newPollDesc" rows="2" placeholder="Explain the choices or context..." class="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:outline-none" required></textarea>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+                <select id="newPollCategory" class="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                  <option value="Special Menu">Special Menu</option>
+                  <option value="Timings">Mess Timings</option>
+                  <option value="Nutrition">Healthy Alternatives</option>
+                  <option value="Rules & Policy">Mess Policy</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Options (one per line, minimum 2)</label>
+                <textarea id="newPollOptions" rows="3" placeholder="Option 1: Gulab Jamun&#10;Option 2: Rasmalai" class="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:outline-none font-mono" required></textarea>
+              </div>
+
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm transition">
+                Publish Poll
+              </button>
+            </form>
+          </div>
+
+          <!-- Existing Polls List -->
+          <div class="lg:col-span-2">
+            <h3 class="font-bold text-base text-slate-900 mb-1">Active & Closed Polls</h3>
+            <p class="text-xs text-slate-500 mb-4">Monitor student participation and close/archive completed polls.</p>
+
+            <div id="adminPollsList" class="space-y-4">
+              <!-- Populated by app.js -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN TAB 4: Feedback Desk -->
+      <section id="adminFeedbackDeskSection" class="hidden">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-base text-slate-900">Student Grievances & Resolution Desk</h3>
+              <p class="text-xs text-slate-500">Review student feedback, update status, and reply directly.</p>
+            </div>
+            <button
+            onclick="exportGrievancesCSV()"
+            class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium hover:bg-slate-50 transition">
+            Export CSV
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <th class="p-3">Ticket ID</th>
+                  <th class="p-3">Student</th>
+                  <th class="p-3">Subject & Details</th>
+                  <th class="p-3">Priority</th>
+                  <th class="p-3">Status</th>
+                  <th class="p-3">Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminFeedbackTableBody">
+                <!-- Injected dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- Global Footer -->
+  <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-slate-700">MessMate System</span>
+        <span>•</span>
+        <span>Hostel-6 Dining Hall</span>
+      </div>
+      <div>
+        <span>Empowering student feedback & smart hostel mess planning</span>
+          </div>
+  </footer>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer"></div>
+
+  <!-- Application Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
+    
