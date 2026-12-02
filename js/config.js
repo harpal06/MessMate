@@ -6,7 +6,7 @@
  * or define <meta name="messmate-api-url" content="https://your-backend.onrender.com/api"> in index.html.
  */
 (function () {
-  const PRODUCTION_API_BASE_URL = "https://your-messmate-backend.onrender.com/api";
+  const PRODUCTION_API_BASE_URL = "https://messmate-backend-4znz.onrender.com/api";
 
   const metaTag = document.querySelector('meta[name="messmate-api-url"]');
   const metaUrl = metaTag && metaTag.getAttribute("content") ? metaTag.getAttribute("content").trim() : "";
